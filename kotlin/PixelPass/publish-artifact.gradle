@@ -1,6 +1,27 @@
 group = "io.inji"
 version = "1.0.0-rc.2-SNAPSHOT"
 
+def appendPomDependencies(dependenciesNode, configurationNames) {
+    configurationNames.each { configurationName ->
+        configurations[configurationName].dependencies.each { dep ->
+            if (dep instanceof org.gradle.api.artifacts.ExternalDependency) {
+                def dependencyNode = dependenciesNode.appendNode("dependency")
+                dependencyNode.appendNode("groupId", dep.group)
+                dependencyNode.appendNode("artifactId", dep.name)
+                dependencyNode.appendNode("version", dep.version)
+                if (!dep.excludeRules.isEmpty()) {
+                    def exclusionsNode = dependencyNode.appendNode("exclusions")
+                    dep.excludeRules.each { rule ->
+                        def exclusionNode = exclusionsNode.appendNode("exclusion")
+                        exclusionNode.appendNode("groupId", rule.group ?: "*")
+                        exclusionNode.appendNode("artifactId", rule.module ?: "*")
+                    }
+                }
+            }
+        }
+    }
+}
+
 publishing {
     repositories {
         if (System.getenv("RELEASE_TYPE") == "release") {
@@ -52,16 +73,7 @@ publishing {
                         appendNode("organizationUrl", "https://inji.io")
                     }
 
-                    def dependenciesNode = asNode().appendNode('dependencies')
-                    def commonMainDependencies = configurations["commonMainImplementation"].dependencies
-                    commonMainDependencies.forEach { dep ->
-                        if (dep instanceof org.gradle.api.artifacts.ExternalDependency) {
-                            def dependencyNode = dependenciesNode.appendNode("dependency")
-                            dependencyNode.appendNode("groupId", dep.group)
-                            dependencyNode.appendNode("artifactId", dep.name)
-                            dependencyNode.appendNode("version", dep.version)
-                        }
-                    }
+                    appendPomDependencies(asNode().appendNode('dependencies'), ["commonMainImplementation", "androidMainImplementation"])
 
                     def pluginsNode = asNode().appendNode('build').appendNode('plugins')
 
@@ -139,16 +151,7 @@ publishing {
                         appendNode('organizationUrl', 'https://inji.io')
                     }
 
-                    def dependenciesNode = asNode().appendNode('dependencies')
-                    def commonMainDependencies = configurations["commonMainImplementation"].dependencies
-                    commonMainDependencies.forEach { dep ->
-                        if (dep instanceof org.gradle.api.artifacts.ExternalDependency) {
-                            def dependencyNode = dependenciesNode.appendNode("dependency")
-                            dependencyNode.appendNode("groupId", dep.group)
-                            dependencyNode.appendNode("artifactId", dep.name)
-                            dependencyNode.appendNode("version", dep.version)
-                        }
-                    }
+                    appendPomDependencies(asNode().appendNode('dependencies'), ["commonMainImplementation", "jvmMainImplementation"])
 
                     def pluginsNode = asNode().appendNode('build').appendNode('plugins')
 
