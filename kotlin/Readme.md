@@ -89,6 +89,23 @@ Add the native for your OS and CPU, with the same version as `brotli4j`:
 runtimeOnly("com.aayushatharva.brotli4j:native-linux-x86_64:1.23.0") // or windows-x86_64, osx-aarch64, ...
 ```
 
+Declare the natives for the platforms you deploy to, not the one you build on. Without an explicit native, Maven picks the one for the build machine, so a JAR built on a Mac runs Brotli on macOS but not in a Linux container. For a Docker image that runs on both Intel and ARM servers, add both Linux natives:
+
+```xml
+<dependency>
+    <groupId>com.aayushatharva.brotli4j</groupId>
+    <artifactId>native-linux-x86_64</artifactId>
+    <version>1.23.0</version>
+    <scope>runtime</scope>
+</dependency>
+<dependency>
+    <groupId>com.aayushatharva.brotli4j</groupId>
+    <artifactId>native-linux-aarch64</artifactId>
+    <version>1.23.0</version>
+    <scope>runtime</scope>
+</dependency>
+```
+
 #### Android
 
 Brotli4Droid bundles its native libraries, so no extra dependency is needed. Brotli encode and decode through `PixelPass` are verified on Android 15 (API 35) emulators with both 4 KB and 16 KB page sizes.
