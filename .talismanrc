@@ -1,4 +1,6 @@
 fileignoreconfig:
+- filename: kotlin/PixelPass/src/commonTest/kotlin/io/mosip/pixelpass/PixelPassDecodeTest.kt
+  checksum: 82fe26da8d83e32ee6bf2bb05df8768ad46ae470556974cb38c29184f600295b
 - filename: kotlin/PixelPass/publish-artifact.gradle
   checksum: ce0f6363a20342b3ef282880e77925a5e51b693903d3220597802e572a34832a
 - filename: kotlin/.github/workflows/android-artifact-build.yml

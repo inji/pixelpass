@@ -6,6 +6,7 @@ import com.aayushatharva.brotli4j.decoder.BrotliInputStream
 import com.aayushatharva.brotli4j.encoder.BrotliOutputStream
 import com.aayushatharva.brotli4j.encoder.Encoder
 import io.mosip.pixelpass.compressor.Compressor
+import io.mosip.pixelpass.compressor.readBoundedBytes
 import java.io.ByteArrayOutputStream
 
 internal class JvmBrotliCompressor : Compressor {
@@ -32,7 +33,7 @@ internal class JvmBrotliCompressor : Compressor {
 
     override fun decode(input: ByteArray): ByteArray =
         BrotliInputStream(input.inputStream()).use {
-            it.readBytes()
+            it.readBoundedBytes()
         }
 }
 
