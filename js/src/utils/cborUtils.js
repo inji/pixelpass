@@ -73,11 +73,7 @@ function hexToBytes(hex) {
 
 function translateToJson(value) {
   if (value instanceof Map) {
-    const data = {};
-    value.forEach((mapValue, mapKey) => {
-      data[mapKey] = translateToJson(mapValue);
-    });
-    return data;
+    return Object.fromEntries([...value].map(([key, entry]) => [key, translateToJson(entry)]));
   }
 
   if (Array.isArray(value)) {
@@ -85,11 +81,7 @@ function translateToJson(value) {
   }
 
   if (typeof value === "object" && value !== null) {
-    const data = {};
-    for (const [key, val] of Object.entries(value)) {
-      data[key] = translateToJson(val);
-    }
-    return data;
+    return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, translateToJson(entry)]));
   }
 
   return value;
@@ -162,72 +154,31 @@ function replaceValuesForClaim169(jsonData) {
     }
   );
 
-  CLAIM_169_BIOMETRIC_KEYS.forEach((nestedKey) => {
-    if (result[nestedKey] === undefined) return;
-
-    const nestedObject = { ...result[nestedKey] };
-
-    if (
-      typeof nestedObject !== "object" ||
-      nestedObject === null ||
-      Array.isArray(nestedObject)
-    ) {
-      return;
-    }
-
-    const formatKey = CLAIM_169_BIOMETRIC_DATA_FORMAT_KEY;
-    const subFormatKey = CLAIM_169_BIOMETRIC_DATA_SUB_FORMAT_KEY;
-
-    if (
-      nestedObject[formatKey] === undefined ||
-      nestedObject[subFormatKey] === undefined
-    ) {
-      return;
-    }
-
-    const dataFormatShortCode = nestedObject[formatKey];
-    const subFormatShortCode = nestedObject[subFormatKey];
-
-    const dataFormatInt =
-      typeof dataFormatShortCode === "number"
-        ? dataFormatShortCode
-        : typeof dataFormatShortCode === "string"
-        ? parseInt(dataFormatShortCode, 10)
-        : null;
-
-    const subFormatInt =
-      typeof subFormatShortCode === "number"
-        ? subFormatShortCode
-        : typeof subFormatShortCode === "string"
-        ? parseInt(subFormatShortCode, 10)
-        : null;
-
-    if (dataFormatInt === null || Number.isNaN(dataFormatInt)) return;
-
-    if (subFormatInt !== null && Number.isNaN(subFormatInt)) return;
-
-    const dataFormatValue =
-      CLAIM_169_BIOMETRIC_FORMAT_REVERSE_VALUE_MAPPER[dataFormatInt];
-
-    const subFormatValue =
-      dataFormatValue !== undefined && subFormatInt !== null
-        ? CLAIM_169_BIOMETRIC_SUB_FORMAT_REVERSE_VALUE_MAPPER?.[
-            dataFormatValue
-          ]?.[subFormatInt]
-        : undefined;
-
-    if (dataFormatValue !== undefined) {
-      nestedObject[formatKey] = dataFormatValue;
-    }
-
-    if (subFormatValue !== undefined) {
-      nestedObject[subFormatKey] = subFormatValue;
-    }
-
-    result[nestedKey] = nestedObject;
-  });
+  for (const claim of CLAIM_169_BIOMETRIC_KEYS) {
+    const value = result[claim];
+    if (Array.isArray(value)) result[claim] = value.map(replaceBiometricFormatCodes);
+    else if (value !== undefined) result[claim] = replaceBiometricFormatCodes(value);
+  }
 
   return result;
+}
+
+function replaceBiometricFormatCodes(value) {
+  if (value == null || typeof value !== "object" || Array.isArray(value)) return value;
+  const biometric = { ...value };
+  const formatKey = CLAIM_169_BIOMETRIC_DATA_FORMAT_KEY;
+  const subformatKey = CLAIM_169_BIOMETRIC_DATA_SUB_FORMAT_KEY;
+  const format = biometric[formatKey];
+  if (format == null) return biometric;
+  const formatLabel = Object.hasOwn(CLAIM_169_BIOMETRIC_FORMAT_REVERSE_VALUE_MAPPER, format)
+    ? CLAIM_169_BIOMETRIC_FORMAT_REVERSE_VALUE_MAPPER[format]
+    : format;
+  biometric[formatKey] = formatLabel;
+  const subformats = CLAIM_169_BIOMETRIC_SUB_FORMAT_REVERSE_VALUE_MAPPER[formatLabel];
+  if (subformats && Object.hasOwn(subformats, biometric[subformatKey])) {
+    biometric[subformatKey] = subformats[biometric[subformatKey]];
+  }
+  return biometric;
 }
 
 function decodeFromBase64UrlFormat(content) {

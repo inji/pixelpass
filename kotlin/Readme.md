@@ -174,7 +174,9 @@ returns a unzipped string
 - `valueMapper` - A Map which is used to map values for the given JSON data. Which is a Map<String, Map<Any, Int>>. It will default to the Claim-169 value mapper if nothing provided.
 - `cborEnable` - A Boolean which is used to enable or disable CBOR encoding on mapped data. Defaults to `false` if not provided.
 
-return a hex string which is a CBOR encoded JSON with given mapper if `cborEnable` is set to true. Or returns a JSON remapped string.
+Returns CBOR as a hex string when `cborEnable` is true, or a mapped Kotlin map otherwise.
+
+With the default Claim 169 mappers and CBOR enabled, PixelPass checks each standard field's type before encoding. It accepts case-insensitive field names or numeric keys, known enum labels or codes, and a JSON array of biometric objects. A single biometric object is accepted and encoded as a one-element array. A legacy bare Base64 string supplied directly as `Face` becomes a one-element array containing only `Data`. Existing `data:image/…` URLs supplied directly as `Face` are retained as text. Biometric `Data` accepts a JVM byte array or standard Base64 text, with optional padding, and is encoded as a CBOR byte string. Unknown fields are retained. Invalid recognized fields cause `IllegalArgumentException` with the field name.
 
 `getMappedData(jsonData: JSONArray, keyMapper: Map<String,Int>, valueMapper: Map<String, Map<Any, Int>>, cborEnable: Boolean = false)`
 
@@ -187,19 +189,15 @@ return an array hex string which is a CBOR encoded JSON with given mapper if `cb
 
 `decodeMappedData(data: String, keyMapper: Array<Map<String, String>>, valueMapperFunction: (JSONObject) -> JSONObject)`
 
-- `data` - A CBOR Encoded string or JSON string which needs to be re mapped.
-- `keyMapper` - A array of map which is used to reverse map keys for the given data. Which is a Array<Map<String, String>>. The order of array is directly equals to the depth of JSON tree. As some of the keys are repeated at different depths of JSON this approach is needed. It will default to the Claim-169 reverse key mapper if nothing provided.
-- `valueMapperFunction` - A function which is used to map values for the given data. Which is a (JSONObject) -> JSONObject. It will default to the Claim-169 value mapper function if nothing provided.
+- `data` - CBOR encoded as hex or a JSON string.
+- `keyMapper` - Key mappings for the decoded data. Defaults to the Claim 169 reverse key mapper. Custom mappings are applied by nesting depth.
+- `valueMapperFunction` - Function to map decoded values. Defaults to the Claim 169 value mapper.
 
-return a JSON remapped string.
+Returns a JSON string. With the default Claim 169 mappings, biometric `Data` byte strings are returned as standard padded Base64. A biometric array stays an array, and legacy single objects and text values retain their shape. Known format codes are returned as labels. Unknown codes are kept as numbers.
 
 `decodeMappedData(data: Array<String>, keyMapper: Array<Map<String, String>>, valueMapperFunction: (JSONObject) -> JSONObject)`
 
-- `data` - An array of CBOR Encoded string or JSON string which needs to be re mapped.
-- `keyMapper` - A array of map which is used to reverse map keys for the given data. Which is a Array<Map<String, String>>. The order of array is directly equals to the depth of JSON tree. As some of the keys are repeated at different depths of JSON this approach is needed. It will default to the Claim-169 reverse key mapper if nothing provided.
-- `valueMapperFunction` - A function which is used to map values for the given data. Which is a (JSONObject) -> JSONObject. It will default to the Claim-169 value mapper function if nothing provided.
-
-return an array JSON remapped string.
+Applies the same mapping to each input and returns an array of JSON strings.
 
 `toJson(base64UrlEncodedCborEncodedString)`
 

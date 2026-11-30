@@ -163,8 +163,8 @@ test("replaceValuesForClaim169 handles biometric with only format, no subformat"
 
   const result = replaceValuesForClaim169(input);
 
-  // Should not crash, should handle missing subformat
-  expect(result.Face["Data format"]).toBe(0);
+  expect(result.Face["Data format"]).toBe("Image");
+  expect(result.Face["Data sub format"]).toBeUndefined();
 });
 
 /* ------------------------------------------------------------------

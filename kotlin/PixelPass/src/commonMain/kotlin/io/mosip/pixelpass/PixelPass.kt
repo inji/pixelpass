@@ -2,6 +2,7 @@ package io.mosip.pixelpass
 
 import co.nstant.`in`.cbor.CborDecoder
 import co.nstant.`in`.cbor.CborEncoder
+import co.nstant.`in`.cbor.model.Map as CborMap
 import io.mosip.pixelpass.cbor.Utils
 import io.mosip.pixelpass.common.decodeFromBase64UrlFormat
 import io.mosip.pixelpass.compressor.Compressor
@@ -15,6 +16,7 @@ import io.mosip.pixelpass.shared.DEFAULT_ZIP_FILE_NAME
 import io.mosip.pixelpass.shared.ZIP_HEADER
 import io.mosip.pixelpass.shared.decodeHex
 import io.mosip.pixelpass.types.ECC
+import io.mosip.pixelpass.utils.Claim169CborMapper
 import io.mosip.pixelpass.utils.toMapWithKeyAndValueMapper
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -154,15 +156,19 @@ class PixelPass {
     valueMapper: Map<String, Map<Any, Int>> = CLAIM_169_VALUE_MAPPER,
     cborEnable: Boolean = false,
   ): Any {
-    val mappedJson = jsonData.toMapWithKeyAndValueMapper(keyMapper, valueMapper)
-
-    if (cborEnable) {
-      val payload = Utils().toDataItem(mappedJson)
-      val cborByteArrayOutputStream = ByteArrayOutputStream()
-      CborEncoder(cborByteArrayOutputStream).encode(payload)
-      return cborByteArrayOutputStream.toByteArray().toHexString()
+    val usesDefaultClaim169Mappers =
+      keyMapper == CLAIM_169_KEY_MAPPER && valueMapper == CLAIM_169_VALUE_MAPPER
+    val mappedFields = if (cborEnable && usesDefaultClaim169Mappers) {
+      Claim169CborMapper.map(jsonData)
+    } else {
+      jsonData.toMapWithKeyAndValueMapper(keyMapper, valueMapper)
     }
-    return mappedJson
+    if (!cborEnable) return mappedFields
+
+    val cborMap = Utils().toDataItem(mappedFields)
+    val encodedCbor = ByteArrayOutputStream()
+    CborEncoder(encodedCbor).encode(cborMap)
+    return encodedCbor.toByteArray().toHexString()
   }
 
   fun getMappedData(
@@ -214,21 +220,30 @@ class PixelPass {
     valueMapperFunction: (JSONObject) -> JSONObject = Utils()::replaceValuesForClaim169,
   ): String {
 
-    val initialJson: JSONObject =
-      try {
-        val decoded = CborDecoder(ByteArrayInputStream(data.decodeHex())).decode()[0]
-        Utils().toJson(decoded) as JSONObject
-      } catch (e: Exception) {
-        logger.fine("Failed to decode as CBOR, treating as plain JSON: ${e.message}")
-        JSONObject(data)
+    val utils = Utils()
+    val usesClaim169Keys = keyMapper.contentEquals(CLAIM_169_REVERSE_KEY_MAPPER)
+    val initialJson = try {
+      val decoded = CborDecoder(ByteArrayInputStream(data.decodeHex())).decode().first()
+      if (usesClaim169Keys) {
+        val (identityKeys) = keyMapper
+        utils.toClaim169Json(decoded as CborMap, identityKeys)
+      } else {
+        utils.toJson(decoded) as JSONObject
       }
+    } catch (e: Exception) {
+      logger.fine("Failed to decode as CBOR, treating as plain JSON: ${e.message}")
+      JSONObject(data)
+    }
 
-    val finalJson: JSONObject =
-      keyMapper.foldIndexed(initialJson) { index, acc: JSONObject, mapper ->
-        Utils().replaceKeysAtDepth(acc, mapper, index)
+    val mappedClaims = if (usesClaim169Keys) {
+      val (identityKeys, biometricKeys) = keyMapper
+      utils.replaceClaim169Keys(initialJson, identityKeys, biometricKeys)
+    } else {
+      keyMapper.foldIndexed(initialJson) { depth, claims, keys ->
+        utils.replaceKeysAtDepth(claims, keys, depth)
       }
-
-    return valueMapperFunction(finalJson).toString()
+    }
+    return valueMapperFunction(mappedClaims).toString()
   }
 
   fun decodeMappedData(

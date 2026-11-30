@@ -30,6 +30,7 @@ const {
   decompressData,
   assertSupportedCompressionType,
 } = require("./utils/cborUtils.js");
+const { decodeClaim169Fields, encodeClaim169Fields } = require("./utils/claim169Cbor.js");
 const { toMapWithKeyAndValueMapper } = require("./utils/mapperUtils.js");
 
 function toJson(base64UrlEncodedCborEncodedString) {
@@ -142,10 +143,13 @@ function getMappedData(
     );
   }
 
-  const payload = toMapWithKeyAndValueMapper(jsonData, keyMapper, valueMapper);
+  const usesClaim169 = keyMapper === CLAIM_169_KEY_MAPPER && valueMapper === CLAIM_169_VALUE_MAPPER;
+  const payload = cborEnable && usesClaim169 && typeof jsonData === "object"
+    ? encodeClaim169Fields(jsonData)
+    : toMapWithKeyAndValueMapper(jsonData, keyMapper, valueMapper);
 
   if (cborEnable) {
-    return Buffer.from(cbor.encode(payload)).toString("hex");
+    return cbor.encode(payload).toString("hex");
   }
 
   return payload;
@@ -167,16 +171,17 @@ function decodeMappedData(
   }
 
   let jsonData;
-  let decoded;
+  const usesClaim169 = keyMapper === CLAIM_169_REVERSE_KEY_MAPPER;
   try {
     const bytes = hexToBytes(data);
 
-    decoded = cbor.decodeFirstSync(bytes);
-    jsonData = translateToJson(decoded);
+    const decoded = cbor.decodeFirstSync(bytes);
+    jsonData = usesClaim169 ? decodeClaim169Fields(decoded) : translateToJson(decoded);
   } catch (error) {
     console.warn("Failed to decode as CBOR, trying JSON...", error);
     try {
-      jsonData = JSON.parse(data);
+      const parsed = JSON.parse(data);
+      jsonData = usesClaim169 ? decodeClaim169Fields(parsed) : parsed;
     } catch (parseError) {
       console.error("Failed to decode as JSON:", parseError);
       throw new Error(
@@ -184,7 +189,7 @@ function decodeMappedData(
       );
     }
   }
-  if (keyMapper) {
+  if (keyMapper && !usesClaim169) {
     if (!Array.isArray(keyMapper)) {
       throw new TypeError(
         "keyMapper must be an array of mapper objects for depth-aware decoding"

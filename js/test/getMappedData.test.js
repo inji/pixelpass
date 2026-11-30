@@ -49,7 +49,7 @@ describe("getMappedData", () => {
   test("should return CBOR hex string for claim-169 mapped full JSON", () => {
     const jsonData = {
       Address: "New House, Near Metro Line, Bengaluru, KA",
-      Version: 10,
+      Version: "10",
       "Email ID": "janardhan@example.com",
       "Full Name": "Janardhan BS",
       "Date of Birth": "04-18-1984",
@@ -72,7 +72,7 @@ describe("getMappedData", () => {
 
     expect(decoded).toMatchObject({
       ID: "3918592438",
-      Version: 10,
+      Version: "10",
       "Full Name": "Janardhan BS",
       "Date of Birth": "04-18-1984",
       Gender: "Male",
@@ -80,8 +80,8 @@ describe("getMappedData", () => {
       "Email ID": "janardhan@example.com",
       "Phone Number": "+919876543210",
       Nationality: "IN",
-      Face: { Data: "5249", "Data format": "Image", "Data sub format": "PNG" },
-      Voice: { Data: "5249", "Data format": "Sound", "Data sub format": "WAV" },
+      Face: [{ Data: "5249", "Data format": "Image", "Data sub format": "PNG" }],
+      Voice: [{ Data: "5249", "Data format": "Sound", "Data sub format": "WAV" }],
       hello: "world",
     });
   });
@@ -107,6 +107,6 @@ describe("getMappedData", () => {
     );
     const decoded = JSON.parse(decodeMappedData(result));
 
-    expect(decoded).toMatchObject(jsonData);
+    expect(decoded).toMatchObject({ ...jsonData, Face: [jsonData.Face] });
   });
 });
