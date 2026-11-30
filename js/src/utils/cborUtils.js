@@ -36,6 +36,7 @@ function zlibDecompress(bytes, maxSize = MAX_DECOMPRESSED_SIZE) {
   };
   inflator.push(bytes, true);
   if (inflator.err) throw new Error(inflator.msg || "zlib inflate failed");
+  if (!inflator.ended) throw new Error("Incomplete zlib stream");
 
   const output = new Uint8Array(total);
   let offset = 0;
