@@ -82,7 +82,7 @@ git clone https://github.com/inji/pixelpass.git && cd pixelpass && git checkout 
 
 - `header` - Data header need to be prepend to identify the encoded data. defaults to `""`.
 
-- `compressionType` - Compression algorithm to use, `"zlib"` or `"brotli"`. defaults to `"zlib"`.
+- `compressionType` - Compression algorithm to use, `"zlib"` or `"brotli"`. defaults to `"zlib"`. Brotli compression works only in Node.js; in browser builds it throws, so use `"zlib"` there. Decoding either format works everywhere.
 
 ```javascript
 import { generateQRCode } from "@injistack/pixelpass";
@@ -92,7 +92,7 @@ const qrCode = generateQRCode(data, ecc, header, compressionType);
 
 // ecc is Error Correction Level for the QR generated. defaults to "L".
 // header defaults to empty string if not passed.
-// compressionType defaults to "zlib"; pass "brotli" to use Brotli instead.
+// compressionType defaults to "zlib"; pass "brotli" (Node.js only) to use Brotli instead.
 ```
 
 The `generateQRCode` takes a data, ECC (Error correction level) which when not passed defaults to L, header which defaults to empty string if not passed, and a compression type which defaults to `"zlib"`.
@@ -104,7 +104,7 @@ Returns a base64 encoded PNG image.
 
 - `header` - Data header need to be prepend to identify the encoded data. defaults to `""`.
 
-- `compressionType` - Compression algorithm to use, `"zlib"` or `"brotli"`. defaults to `"zlib"`.
+- `compressionType` - Compression algorithm to use, `"zlib"` or `"brotli"`. defaults to `"zlib"`. Brotli compression works only in Node.js; in browser builds it throws, so use `"zlib"` there. Decoding either format works everywhere.
 
 ```javascript
 import { generateQRData } from "@injistack/pixelpass";
@@ -112,14 +112,14 @@ import { generateQRData } from "@injistack/pixelpass";
 const jsonString = '{"name":"Steve","id":"1","l_name":"jobs"}';
 const header = "jsonstring";
 
-const encodedCBORData = generateQRData(jsonString, header, "brotli");
+const encodedCBORData = generateQRData(jsonString, header);
 
 // header defaults to empty string if not passed.
-// compressionType defaults to "zlib"; pass "brotli" to use Brotli instead.
+// compressionType defaults to "zlib"; pass "brotli" (Node.js only) to use Brotli instead.
 ```
 
 The `generateQRData` takes a valid JSON string, a header which when not passed defaults to an empty string, and a compression type which defaults to `"zlib"`.
-This API will return a base45 encoded string which is `Compressed (zlib or Brotli) > CBOR Encoded > Base45 Encoded`.
+This API will return a base45 encoded string which is `CBOR Encoded > Compressed (zlib or Brotli) > Base45 Encoded`.
 
 ### decode( data )
 
@@ -133,7 +133,7 @@ const b45EncodedData =
 const jsonString = decode(b45EncodedData);
 ```
 
-The `decode` will take a `string` as parameter and gives us decoded JSON string which is Base45 `Decoded > CBOR Decoded > Decompressed`. Compression type (zlib or Brotli) is auto-detected — no need to pass it in.
+The `decode` will take a `string` as parameter and gives us decoded JSON string which is Base45 `Decoded > Decompressed > CBOR Decoded`. Compression type (zlib or Brotli) is auto-detected — no need to pass it in.
 
 ### decodeBinary( data )
 
