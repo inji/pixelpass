@@ -2,8 +2,10 @@ package io.mosip.pixelpass.brotli
 
 import android.util.Base64
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.mosip.pixelpass.exception.DecompressedSizeExceededException
 import io.mosip.pixelpass.factory.CompressorFactory
 import io.mosip.pixelpass.shared.CompressionType
+import io.mosip.pixelpass.shared.MAX_DECOMPRESSED_SIZE
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertFailsWith
@@ -45,5 +47,19 @@ class BrotliAndroidInstrumentedTest {
     @Test
     fun invalidDataFails() {
         assertFailsWith<Exception> { compressor.decode("not brotli".toByteArray()) }
+    }
+
+    @Test
+    fun rejectsPayloadOverSizeCap() {
+        val encoded = compressor.encode(ByteArray(MAX_DECOMPRESSED_SIZE + 1) { 0x41 }, 1)
+
+        assertFailsWith<DecompressedSizeExceededException> { compressor.decode(encoded) }
+    }
+
+    @Test
+    fun decodesPayloadExactlyAtSizeCap() {
+        val data = ByteArray(MAX_DECOMPRESSED_SIZE) { 0x41 }
+
+        assertContentEquals(data, compressor.decode(compressor.encode(data, 1)))
     }
 }
