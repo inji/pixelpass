@@ -66,7 +66,7 @@ implementation("io.inji:pixelpass-jar:1.0.0-rc.2")
 
 ### Brotli native libraries
 
-Brotli uses [Brotli4j](https://github.com/hyperxpro/Brotli4j) (`1.23.0`) on the JVM and [Brotli4Droid](https://central.sonatype.com/artifact/io.github.lukeaschenbrenner/Brotli4Droid) (`1.2.0`) on Android. Both load a native library. PixelPass declares only the Java part on the JVM, so zlib works everywhere without extra setup.
+Brotli uses [Brotli4j](https://github.com/hyperxpro/Brotli4j) (`1.24.0`) on the JVM and [Brotli4Droid](https://central.sonatype.com/artifact/io.github.lukeaschenbrenner/Brotli4Droid) (`1.2.1`) on Android. Both load a native library. PixelPass declares only the Java part on the JVM, so zlib works everywhere without extra setup.
 
 If the native library cannot load, Brotli calls throw `UnsupportedOperationException` with the loader error as the cause. Zlib is unaffected.
 
@@ -86,7 +86,7 @@ The same command works in Windows PowerShell and in Linux and macOS shells. Andr
 Add the native for your OS and CPU, with the same version as `brotli4j`:
 
 ```kotlin
-runtimeOnly("com.aayushatharva.brotli4j:native-linux-x86_64:1.23.0") // or windows-x86_64, osx-aarch64, ...
+runtimeOnly("com.aayushatharva.brotli4j:native-linux-x86_64:1.24.0") // or windows-x86_64, osx-aarch64, ...
 ```
 
 Declare the natives for the platforms you deploy to, not the one you build on. Without an explicit native, Maven picks the one for the build machine, so a JAR built on a Mac runs Brotli on macOS but not in a Linux container. For a Docker image that runs on both Intel and ARM servers, add both Linux natives:
@@ -95,13 +95,13 @@ Declare the natives for the platforms you deploy to, not the one you build on. W
 <dependency>
     <groupId>com.aayushatharva.brotli4j</groupId>
     <artifactId>native-linux-x86_64</artifactId>
-    <version>1.23.0</version>
+    <version>1.24.0</version>
     <scope>runtime</scope>
 </dependency>
 <dependency>
     <groupId>com.aayushatharva.brotli4j</groupId>
     <artifactId>native-linux-aarch64</artifactId>
-    <version>1.23.0</version>
+    <version>1.24.0</version>
     <scope>runtime</scope>
 </dependency>
 ```
