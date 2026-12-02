@@ -49,7 +49,7 @@ describe("getMappedData", () => {
   test("should return CBOR hex string for claim-169 mapped full JSON", () => {
     const jsonData = {
       Address: "New House, Near Metro Line, Bengaluru, KA",
-      Version: 10,
+      Version: "10",
       "Email ID": "janardhan@example.com",
       "Full Name": "Janardhan BS",
       "Date of Birth": "04-18-1984",
@@ -72,7 +72,7 @@ describe("getMappedData", () => {
 
     expect(decoded).toMatchObject({
       ID: "3918592438",
-      Version: 10,
+      Version: "10",
       "Full Name": "Janardhan BS",
       "Date of Birth": "04-18-1984",
       Gender: "Male",
@@ -80,9 +80,33 @@ describe("getMappedData", () => {
       "Email ID": "janardhan@example.com",
       "Phone Number": "+919876543210",
       Nationality: "IN",
-      Face: { Data: "5249", "Data format": "Image", "Data sub format": "PNG" },
-      Voice: { Data: "5249", "Data format": "Sound", "Data sub format": "WAV" },
+      Face: [{ Data: "5249", "Data format": "Image", "Data sub format": "PNG" }],
+      Voice: [{ Data: "5249", "Data format": "Sound", "Data sub format": "WAV" }],
       hello: "world",
     });
+  });
+
+  test("round-trips v1.2.1 fields #19-23 (Full Name - Secondary Language, Secondary Language, Location Code, Legal Status, Country of Issuance)", () => {
+    const jsonData = {
+      ID: "919859243",
+      Version: "1.2.1",
+      "Full Name": "Jane B",
+      "Full Name - Secondary Language": "جين",
+      "Secondary Language": "ara",
+      "Location Code": "IN-DL-110001",
+      "Legal Status": "Refugee",
+      "Country of Issuance": "IND",
+      Face: { Data: "abcd1234", "Data format": "Image", "Data sub format": "JPEG" },
+    };
+
+    const result = getMappedData(
+      jsonData,
+      CLAIM_169_KEY_MAPPER,
+      CLAIM_169_VALUE_MAPPER,
+      true
+    );
+    const decoded = JSON.parse(decodeMappedData(result));
+
+    expect(decoded).toMatchObject({ ...jsonData, Face: [jsonData.Face] });
   });
 });
