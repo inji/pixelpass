@@ -182,6 +182,8 @@ Returns CBOR as a hex string when `cborEnable` is true, or a mapped Kotlin map o
 
 With the default Claim 169 mappers and CBOR enabled, PixelPass checks each standard field's type before encoding. It accepts case-insensitive field names or numeric keys, known enum labels or codes, and a JSON array of biometric objects. A single biometric object is accepted and encoded as a one-element array. A legacy bare Base64 string supplied directly as `Face` becomes a one-element array containing only `Data`. A `data:image/…;base64,…` URL supplied directly as `Face` becomes a one-element image entry, with the sub format taken from the image type (PNG, JPEG, JPEG 2000, AVIF, WEBP or TIFF); other image types are rejected. Biometric `Data` accepts a JVM byte array or standard Base64 text, with optional padding, and is encoded as a CBOR byte string. Text made only of hex digits is rejected, because it would otherwise decode as Base64 into different bytes. Unknown fields are retained. Invalid recognized fields cause `IllegalArgumentException` with the field name.
 
+With `cborEnable` set to `false`, the data is only remapped and these checks are skipped, so use `cborEnable` set to `true` when you need validated Claim 169.
+
 `getMappedData(jsonData: JSONArray, keyMapper: Map<String,Int>, valueMapper: Map<String, Map<Any, Int>>, cborEnable: Boolean = false)`
 
 - `jsonData` - An array of JSON data. Which is a JSONArray.

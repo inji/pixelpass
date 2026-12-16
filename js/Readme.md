@@ -187,6 +187,8 @@ When `cborEnable` is `false`, the function returns the mapped JSON object direct
 
 With the default Claim 169 mappers and CBOR enabled, standard claim values are validated and known keys are written as integers. Structured biometrics are written as arrays with byte strings for `Data`. Supply a `Uint8Array` or standard Base64 text; text made only of hex digits is rejected, because it would otherwise decode as Base64 into different bytes. A `data:image/…;base64,…` URL supplied as `Face` becomes a one-element image entry, with the sub format taken from the image type (PNG, JPEG, JPEG 2000, AVIF, WEBP or TIFF); other image types are rejected. The `Binary Image` and `Binary Image Format` fields are retained.
 
+With `cborEnable` set to `false`, the data is only remapped and these checks are skipped, so use `cborEnable` set to `true` when you need validated Claim 169.
+
 ### decodeMappedData( data, keyMapper, valueMapper )
 
 With the default Claim 169 mappers, biometric byte strings are returned as padded Base64. Known format codes are returned as labels. The decoder also reads legacy single objects and image URLs.
