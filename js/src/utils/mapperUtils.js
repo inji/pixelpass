@@ -106,7 +106,16 @@ function toListWithKeyAndValueMapper(arr, keyMapper, valueMapper) {
   return result;
 }
 
+function isDeepEqual(a, b) {
+  if (a === b) return true;
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  const aKeys = Object.keys(a);
+  return aKeys.length === Object.keys(b).length &&
+    aKeys.every((key) => Object.hasOwn(b, key) && isDeepEqual(a[key], b[key]));
+}
+
 module.exports = {
   toMapWithKeyAndValueMapper,
   toListWithKeyAndValueMapper,
+  isDeepEqual,
 };

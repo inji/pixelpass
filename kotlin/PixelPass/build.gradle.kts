@@ -12,6 +12,22 @@ jacoco {
     reportsDirectory = layout.buildDirectory.dir("reports/jacoco")
 }
 
+// Brotli4j publishes one native artifact per OS/arch, so tests load the one matching the build host.
+// Unsupported hosts get null and Brotli tests fail with the loader's explicit error.
+val hostBrotliNative: String? = run {
+    val os = System.getProperty("os.name").lowercase()
+    val arch = System.getProperty("os.arch").lowercase()
+    val isArm = arch == "aarch64" || arch == "arm64"
+    val isX64 = arch == "amd64" || arch == "x86_64"
+    val classifier = when {
+        os.contains("win") -> if (isArm) "windows-aarch64" else if (isX64) "windows-x86_64" else null
+        os.contains("mac") -> if (isArm) "osx-aarch64" else if (isX64) "osx-x86_64" else null
+        os.contains("linux") -> if (isArm) "linux-aarch64" else if (isX64) "linux-x86_64" else null
+        else -> null
+    }
+    classifier?.let { "com.aayushatharva.brotli4j:native-$it:${libs.versions.brotli4j.get()}" }
+}
+
 kotlin {
     jvmToolchain(17)
 
@@ -46,20 +62,40 @@ kotlin {
                 implementation(libs.json)
             }
         }
-        val jvmMain by getting
-        val androidMain by getting
-        val jvmTest by getting
+        val jvmMain by getting {
+            dependencies { implementation(libs.brotli4j) }
+        }
+        val androidMain by getting {
+            dependencies {
+                // Netty is only used by the library's one-shot helpers, not the stream API PixelPass calls.
+                implementation("${libs.brotli4droid.get().module}:${libs.versions.brotli4droid.get()}") {
+                    exclude(group = "io.netty")
+                }
+            }
+        }
+        val jvmTest by getting {
+            dependencies { hostBrotliNative?.let { runtimeOnly(it) } }
+        }
         val androidUnitTest by getting
+        val androidInstrumentedTest by getting {
+            dependencies {
+                implementation(kotlin("test"))
+                implementation(libs.androidx.junit)
+                implementation("androidx.test:runner:1.5.2")
+            }
+        }
 
     }
 }
 
 android {
     namespace = "io.mosip.pixelpass"
-    compileSdk = 33
+    // Brotli4Droid's AAR metadata requires compiling against API 34 or later.
+    compileSdk = 34
 
     defaultConfig {
         minSdk = 23
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -223,4 +259,3 @@ sonarqube {
         property("sonar.tests", "src/commonTest/kotlin,src/jvmTest/kotlin,src/androidUnitTest/kotlin")
     }
 }
-

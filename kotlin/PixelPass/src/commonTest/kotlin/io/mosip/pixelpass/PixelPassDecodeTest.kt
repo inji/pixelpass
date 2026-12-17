@@ -1,9 +1,15 @@
 package io.mosip.pixelpass
 
+import io.mosip.pixelpass.shared.CompressionType
+
 import org.json.JSONObject
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import kotlin.test.assertFalse
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import io.mosip.pixelpass.exception.DecompressedSizeExceededException
+import io.mosip.pixelpass.shared.MAX_DECOMPRESSED_SIZE
 import io.mosip.pixelpass.utils.toMapWithKeyAndValueMapper
 
 
@@ -70,4 +76,40 @@ class PixelPassDecodeTest {
         assertTrue(decoded.contains("deep"))
     }
 
+    @Test
+    fun `decode should reject zlib data that expands past the 1 MB cap`() {
+        val encoded = pixelPass.generateQRData("a".repeat(MAX_DECOMPRESSED_SIZE + 1))
+
+        assertFailsWith<DecompressedSizeExceededException> {
+            pixelPass.decode(encoded)
+        }
+    }
+
+    @Test
+    @IgnoreOnAndroid
+    fun `decode should reject Brotli data that expands past the 1 MB cap`() {
+        val encoded = pixelPass.generateQRData("a".repeat(MAX_DECOMPRESSED_SIZE + 1), compressionType = CompressionType.BROTLI)
+
+        assertFailsWith<DecompressedSizeExceededException> {
+            pixelPass.decode(encoded)
+        }
+    }
+
+    @Test
+    fun `decode should return data that expands to exactly the 1 MB cap`() {
+        val atCap = "a".repeat(MAX_DECOMPRESSED_SIZE)
+        val encoded = pixelPass.generateQRData(atCap)
+
+        val decoded = pixelPass.decode(encoded)
+
+        assertEquals(atCap, decoded)
+    }
+
+    @Test
+    fun `a zlib header that asks for a preset dictionary is not treated as zlib`() {
+        // 0x78 0xBB passes the checksum but sets FDICT, which QR data never uses
+        val header = byteArrayOf(0x78, 0xBB.toByte())
+
+        assertFalse(PixelPass().isDataZlibEncoded(header))
+    }
 }
