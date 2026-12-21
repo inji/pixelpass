@@ -21,6 +21,8 @@ eddsa = "0.3.0"
 bouncyCastle = "1.70"
 codec = "1.15"
 upokecenterCbor = "4.5.2"
+brotli4j = "1.24.0"
+brotli4droid = "1.2.1"
 sonarqube = "5.1.0.4872"
 
 [libraries]
@@ -50,6 +52,8 @@ eddsa = { group = "net.i2p.crypto", name = "eddsa", version.ref = "eddsa" }
 bouncyCastle = { group = "org.bouncycastle", name = "bcprov-jdk15on", version.ref = "bouncyCastle" }
 upokecenterCbor = { group = "com.upokecenter", name = "cbor", version.ref = "upokecenterCbor" }
 org-json = { group = "org.json", name = "json", version.ref = "json" }
+brotli4j = { group = "com.aayushatharva.brotli4j", name = "brotli4j", version.ref = "brotli4j" }
+brotli4droid = { group = "io.github.lukeaschenbrenner", name = "Brotli4Droid", version.ref = "brotli4droid" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }
