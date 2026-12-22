@@ -171,7 +171,7 @@ function decodeMappedData(
   }
 
   let jsonData;
-  const usesClaim169 = keyMapper === CLAIM_169_REVERSE_KEY_MAPPER;
+  const usesClaim169 = isDeepEqual(keyMapper, CLAIM_169_REVERSE_KEY_MAPPER);
   try {
     const bytes = hexToBytes(data);
 

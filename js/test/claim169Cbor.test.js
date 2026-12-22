@@ -1,5 +1,6 @@
 const cbor = require("cbor-web");
 const { decodeMappedData, getMappedData } = require("../src");
+const { CLAIM_169_REVERSE_KEY_MAPPER } = require("../src/shared/Constants");
 
 // The same wire fixture is decoded by the Kotlin and Swift suites.
 const biometricCbor = "a301653030313233183e82a30044ffd8ffd901000201a3004101010102186e69457874656e73696f6ea1613066637573746f6d";
@@ -13,6 +14,14 @@ test("decodes Claim 169 image and template bytes from the shared CBOR fixture", 
     ],
     Extension: {"0": "custom"},
   });
+});
+
+test("decodes Claim 169 fields when the reverse key mapper is passed as a copy", () => {
+  const copiedMapper = JSON.parse(JSON.stringify(CLAIM_169_REVERSE_KEY_MAPPER));
+
+  const decoded = JSON.parse(decodeMappedData(biometricCbor, copiedMapper));
+
+  expect(decoded.Face[0].Data).toBe("/9j/2Q==");
 });
 
 test("writes integer keys and untagged biometric byte strings", () => {
